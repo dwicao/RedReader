@@ -284,13 +284,13 @@ class RedditParsedPost(
 		val mediaMetadataEntry = (src.media_metadata?.get(firstItem.media_id)
 			as? MaybeParseError.Ok)?.value ?: return null
 
-		val source = mediaMetadataEntry.s
-
-		val sourceDetails = (source.u ?: source.mp4 ?: source.gif)?.let {
-			RedditPost.Preview.ImageDetails(
-				it,
-				source.x.toInt(),
-				source.y.toInt())
+		val sourceDetails = mediaMetadataEntry.s?.let { source ->
+			(source.u ?: source.mp4 ?: source.gif)?.let {
+				RedditPost.Preview.ImageDetails(
+					it,
+					source.x.toInt(),
+					source.y.toInt())
+			}
 		}
 
 		val resolutionDetails = mediaMetadataEntry.p?.mapNotNull { meta ->

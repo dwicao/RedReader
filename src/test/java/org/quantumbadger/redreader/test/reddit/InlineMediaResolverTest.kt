@@ -237,10 +237,16 @@ class InlineMediaResolverTest {
 
 		val metadata = loadTestData()
 
-		// Reddit only sends the status for these, so they fail to parse
-		assertTrue(
-			metadata[UrlEncodedString("giphy|11C6Hp7Pzlp6qQ")] is MaybeParseError.Err
-		)
+		// Reddit only sends the status for these, so they have no media
+		// details to resolve, but they are not a parse error either
+		val invalidEntry = metadata[UrlEncodedString("giphy|11C6Hp7Pzlp6qQ")]
+		assertTrue(invalidEntry is MaybeParseError.Ok)
+		val invalidOk = invalidEntry as MaybeParseError.Ok<RedditMediaMetadata>
+		assertEquals("invalid", invalidOk.value.status)
+		assertNull(invalidOk.value.e)
+		assertNull(invalidOk.value.m)
+		assertNull(invalidOk.value.s)
+		assertNull(invalidOk.value.id)
 
 		assertNull(
 			InlineMediaResolver(metadata).resolve("https://giphy.com/gifs/11C6Hp7Pzlp6qQ")

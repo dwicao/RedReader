@@ -152,7 +152,7 @@ class AlbumInfo(
 						(post.media_metadata?.get(item.media_id) as? MaybeParseError.Ok)?.value
 							?: return@mapNotNull null
 
-					val standardImage = mediaMetadataEntry.s
+					val standardImage = mediaMetadataEntry.s ?: return@mapNotNull null
 
 					val mediaType = stringToMediaType(mediaMetadataEntry.e)
 
@@ -166,7 +166,7 @@ class AlbumInfo(
 					}
 
 					if (original == null) {
-						throw RuntimeException("url missing from response")
+						return@mapNotNull null
 					}
 
 					var bigSquare: ImageUrlInfo? = null

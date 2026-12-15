@@ -349,11 +349,17 @@ public class CommentListingRequest {
 								= ((MaybeParseError.Ok<RedditMediaMetadata>)
 										entry.getValue()).getValue();
 
+						final String emoteIdWithPrefix = emoteMetadata.getId();
+						final String[] emoteIdParts = emoteIdWithPrefix == null
+								? null : emoteIdWithPrefix.split("\\|");
+
 						// id is always structured as emote|{subreddit_id}|{emote_id}
 						// for subreddit emotes
-						if (emoteMetadata.getId().split("\\|")[0].equalsIgnoreCase("emote")
+						if (emoteIdParts != null && emoteIdParts.length == 3
+								&& emoteIdParts[0].equalsIgnoreCase("emote")
+								&& emoteMetadata.getS() != null
 								&& emoteMetadata.getS().getU() != null) {
-							final String subredditId = emoteMetadata.getId().split("\\|")[1];
+							final String subredditId = emoteIdParts[1];
 
 							// These are default reddit emotes (i think).
 							// They already have an img tag in the body html
@@ -362,7 +368,7 @@ public class CommentListingRequest {
 								continue;
 							}
 
-							final String emoteId = emoteMetadata.getId().split("\\|")[2];
+							final String emoteId = emoteIdParts[2];
 
 							final String emotePlaceholder = String.format(Locale.getDefault(),
 									":%s:", emoteId);

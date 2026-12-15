@@ -201,7 +201,7 @@ class InlineMediaResolver @JvmOverloads constructor(
 				else -> return null
 			}
 
-			val source = metadata.s
+			val source = metadata.s ?: return null
 
 			// Animated media might not have a still image at full size, in which case the GIF
 			// itself is used: decoding it only produces the first frame.

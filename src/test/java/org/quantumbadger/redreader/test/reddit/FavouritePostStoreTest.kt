@@ -19,9 +19,13 @@ package org.quantumbadger.redreader.test.reddit
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.quantumbadger.redreader.common.time.TimestampUTC
+import org.quantumbadger.redreader.reddit.kthings.ImageMetadata
+import org.quantumbadger.redreader.reddit.kthings.MaybeParseError
 import org.quantumbadger.redreader.reddit.kthings.RedditIdAndType
+import org.quantumbadger.redreader.reddit.kthings.RedditMediaMetadata
 import org.quantumbadger.redreader.reddit.kthings.RedditPost
 import org.quantumbadger.redreader.reddit.kthings.RedditTimestampUTC
 import org.quantumbadger.redreader.reddit.kthings.UrlEncodedString
@@ -50,6 +54,75 @@ class FavouritePostStoreTest {
 		assertEquals(original.title, restored?.title)
 		assertEquals(original.name, restored?.name)
 		assertEquals(original.permalink, restored?.permalink)
+	}
+
+	@Test
+	fun postWithUnparseableMediaMetadataRoundTrips() {
+
+		// Regression test for "Cannot encode error type: Err(error=
+		// MissingFieldException: Fields [e, m, s, id] are required for
+		// RedditMediaMetadata)". Favouriting a gallery post whose
+		// media_metadata contains an entry Reddit sent in a shape the model
+		// cannot represent used to crash when the post was serialised for
+		// storage.
+		val badEntry: MaybeParseError<RedditMediaMetadata> = MaybeParseError.Err(
+			RuntimeException("Fields [e, m, s, id] are required"))
+
+		val badGalleryItem: MaybeParseError<RedditPost.GalleryData.GalleryItem> =
+			MaybeParseError.Err(RuntimeException("media_id is required"))
+
+		val original = post("abc123", "Gallery post").copy(
+			media_metadata = mapOf(
+				UrlEncodedString("bad") to badEntry,
+				UrlEncodedString("invalid") to MaybeParseError.Ok(
+					RedditMediaMetadata(status = "invalid")),
+				UrlEncodedString("image") to MaybeParseError.Ok(
+					RedditMediaMetadata(
+						status = "valid",
+						e = "Image",
+						m = "image/jpeg",
+						s = ImageMetadata(
+							x = 100,
+							y = 100,
+							u = UrlEncodedString("https://i.redd.it/image.jpg")),
+						id = "image"))),
+			gallery_data = RedditPost.GalleryData(listOf(
+				badGalleryItem,
+				MaybeParseError.Ok(
+					RedditPost.GalleryData.GalleryItem(UrlEncodedString("image"))))))
+
+		val restored = FavouritePostStore.deserializePost(
+			FavouritePostStore.serializePost(original))
+
+		assertEquals(original.id, restored?.id)
+		assertEquals(original.title, restored?.title)
+
+		// Entries which could not be parsed stay Err, rather than crashing
+		// the encode or being dropped along with the rest of the post
+		assertTrue(
+			restored?.media_metadata?.get(UrlEncodedString("bad"))
+					is MaybeParseError.Err)
+		assertTrue(
+			restored?.gallery_data?.items?.get(0) is MaybeParseError.Err)
+
+		val invalid = restored?.media_metadata?.get(UrlEncodedString("invalid"))
+		assertTrue(invalid is MaybeParseError.Ok)
+		val invalidOk = invalid as MaybeParseError.Ok<RedditMediaMetadata>
+		assertEquals("invalid", invalidOk.value.status)
+		assertNull(invalidOk.value.s)
+
+		val image = restored?.media_metadata?.get(UrlEncodedString("image"))
+		assertTrue(image is MaybeParseError.Ok)
+		val imageOk = image as MaybeParseError.Ok<RedditMediaMetadata>
+		assertEquals("Image", imageOk.value.e)
+		assertEquals(
+			UrlEncodedString("https://i.redd.it/image.jpg"), imageOk.value.s?.u)
+
+		val galleryItem = restored?.gallery_data?.items?.get(1)
+		assertTrue(galleryItem is MaybeParseError.Ok)
+		val galleryItemOk =
+			galleryItem as MaybeParseError.Ok<RedditPost.GalleryData.GalleryItem>
+		assertEquals(UrlEncodedString("image"), galleryItemOk.value.media_id)
 	}
 
 	@Test

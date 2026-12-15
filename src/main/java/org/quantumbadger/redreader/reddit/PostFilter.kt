@@ -130,10 +130,10 @@ enum class PostFilter(@param:StringRes val menuTitle: Int) {
 				val metadata = (entry as? MaybeParseError.Ok<RedditMediaMetadata>)?.value
 					?: return@any false
 
-				metadata.e.equals("AnimatedImage", ignoreCase = true)
-					|| metadata.e.equals("Video", ignoreCase = true)
-					|| metadata.s.mp4 != null
-					|| metadata.s.gif != null
+				metadata.e?.equals("AnimatedImage", ignoreCase = true) == true
+					|| metadata.e?.equals("Video", ignoreCase = true) == true
+					|| metadata.s?.mp4 != null
+					|| metadata.s?.gif != null
 			} == true
 		}
 	}

@@ -58,11 +58,17 @@ class MaybeParseErrorSerializer<E: Parcelable>(
 
 	override fun serialize(encoder: Encoder, value: MaybeParseError<E>) {
 
-		if (!(value is MaybeParseError.Ok)) {
-			throw RuntimeException("Cannot encode error type: $value")
-		}
+		when (value) {
+			is MaybeParseError.Ok ->
+				encoder.encodeSerializableValue(innerSerializer, value.value)
 
-		encoder.encodeSerializableValue(innerSerializer, value.value)
+			// An Err has no value to encode (that is why parsing it failed).
+			// Encode it as null instead of throwing, so re-serialising a
+			// partially-parsed post/comment (e.g. storing a favourite) does
+			// not crash and does not discard the surrounding entries. Null
+			// decodes back into Err via deserialize() above.
+			is MaybeParseError.Err -> encoder.encodeNull()
+		}
 	}
 
 }

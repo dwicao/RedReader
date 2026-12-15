@@ -24,11 +24,19 @@ import kotlinx.serialization.Serializable
 @Serializable
 @Parcelize
 data class RedditMediaMetadata(
-	val status: String,
-	val e: String,
-	val m: String,
-	val s: ImageMetadata,
-	val id: String,
+	// Reddit sends several shapes under this name, and only a plain image or
+	// GIF has all of these fields:
+	// - invalid/deleted media: only "status" ("invalid"), nothing else
+	// - comment videos ("RedditVideo"): no "m" or "s"
+	// - emotes/stickers: no "p", and a different "e"
+	// Everything except the optional "p"/"ext" is therefore nullable, so
+	// these known variants parse as values consumers can skip, instead of
+	// failing as MaybeParseError.Err.
+	val status: String? = null,
+	val e: String? = null,
+	val m: String? = null,
+	val s: ImageMetadata? = null,
+	val id: String? = null,
 	val p: List<ImageMetadata>? = null,
 
 	// The page which external media came from, for example "https://giphy.com/gifs/<id>"
