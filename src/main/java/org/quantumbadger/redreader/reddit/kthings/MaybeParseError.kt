@@ -63,11 +63,20 @@ class MaybeParseErrorSerializer<E: Parcelable>(
 				encoder.encodeSerializableValue(innerSerializer, value.value)
 
 			// An Err has no value to encode (that is why parsing it failed).
-			// Encode it as null instead of throwing, so re-serialising a
-			// partially-parsed post/comment (e.g. storing a favourite) does
-			// not crash and does not discard the surrounding entries. Null
-			// decodes back into Err via deserialize() above.
-			is MaybeParseError.Err -> encoder.encodeNull()
+			// Encode it as an empty object instead of throwing, so
+			// re-serialising a partially-parsed post/comment (e.g. storing
+			// a favourite) does not crash and does not discard the
+			// surrounding entries. An empty object is fully consumed by
+			// the inner serializer before it fails on its missing required
+			// fields, so it decodes back into Err via deserialize() above
+			// (or into an all-null value for all-optional types such as
+			// RedditMediaMetadata, which consumers skip). Encoding null
+			// instead leaves the decoder mid-token and fails the whole
+			// surrounding value.
+			is MaybeParseError.Err -> {
+				val composite = encoder.beginCollection(descriptor, 0)
+				composite.endStructure(descriptor)
+			}
 		}
 	}
 

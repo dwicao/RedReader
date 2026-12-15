@@ -98,11 +98,16 @@ class FavouritePostStoreTest {
 		assertEquals(original.id, restored?.id)
 		assertEquals(original.title, restored?.title)
 
-		// Entries which could not be parsed stay Err, rather than crashing
-		// the encode or being dropped along with the rest of the post
+		// Entries which could not be parsed do not crash the encode and are
+		// not dropped along with the rest of the post: the gallery item
+		// (which has a required field) comes back as Err, and the media
+		// entry comes back with no usable media in it
+		val bad = restored?.media_metadata?.get(UrlEncodedString("bad"))
+		val badMedia = (bad as? MaybeParseError.Ok<RedditMediaMetadata>)?.value
 		assertTrue(
-			restored?.media_metadata?.get(UrlEncodedString("bad"))
-					is MaybeParseError.Err)
+			bad is MaybeParseError.Err
+					|| (badMedia != null && badMedia.status == null
+					&& badMedia.s == null))
 		assertTrue(
 			restored?.gallery_data?.items?.get(0) is MaybeParseError.Err)
 
