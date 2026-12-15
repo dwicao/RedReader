@@ -72,6 +72,7 @@ class FavouritePostStoreTest {
 			MaybeParseError.Err(RuntimeException("media_id is required"))
 
 		val original = post("abc123", "Gallery post").copy(
+			url = UrlEncodedString("https://www.reddit.com/gallery/abc123"),
 			media_metadata = mapOf(
 				UrlEncodedString("bad") to badEntry,
 				UrlEncodedString("invalid") to MaybeParseError.Ok(

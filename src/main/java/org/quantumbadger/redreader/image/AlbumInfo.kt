@@ -195,7 +195,7 @@ class AlbumInfo(
 
 			val title = post.title?.decoded
 
-			return AlbumInfo(post.findUrl()!!, title, null, images)
+			return AlbumInfo(post.findUrl() ?: return null, title, null, images)
 		}
 	}
 }
